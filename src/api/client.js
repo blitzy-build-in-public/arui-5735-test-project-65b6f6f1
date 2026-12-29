@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+import { attachRetryInterceptor } from './retryInterceptor.js';
+
 /**
  * The single Axios instance every API call in the application goes through.
  *
@@ -12,3 +14,5 @@ export const apiClient = axios.create({
   headers: { 'Content-Type': 'application/json' },
   timeout: 10000,
 });
+
+attachRetryInterceptor(apiClient);
