@@ -1,4 +1,4 @@
-import { Component, Fragment } from 'react';
+import { Component, Fragment, createRef } from 'react';
 import './ErrorBoundary.css';
 
 /**
@@ -20,6 +20,7 @@ export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null, retryKey: 0 };
+    this.retryButtonRef = createRef();
   }
 
   static getDerivedStateFromError(error) {
@@ -28,6 +29,11 @@ export class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('[ErrorBoundary]', error);
+    // Showing the fallback unmounts whatever held focus, so focus is placed on
+    // the fallback's only control. It runs on first appearance and again after
+    // every Retry that fails, keeping a keyboard user on the Retry button so a
+    // second Enter retries instead of doing nothing.
+    this.retryButtonRef.current?.focus();
     this.props.onError?.(error, errorInfo);
   }
 
@@ -53,7 +59,12 @@ export class ErrorBoundary extends Component {
             An unexpected error occurred while showing this page. Try again, or reload the page if
             the problem continues.
           </p>
-          <button type="button" className="error-boundary__retry" onClick={this.handleRetry}>
+          <button
+            ref={this.retryButtonRef}
+            type="button"
+            className="error-boundary__retry"
+            onClick={this.handleRetry}
+          >
             Retry
           </button>
         </div>

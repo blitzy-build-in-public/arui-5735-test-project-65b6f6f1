@@ -47,6 +47,50 @@ describe('ErrorBoundary', () => {
     expect(retry.textContent).toBe('Retry');
   });
 
+  it('moves focus onto the Retry button when the fallback appears', () => {
+    function ThrowingChild() {
+      throw new Error(RAW_ERROR_MESSAGE);
+    }
+
+    render(
+      <ErrorBoundary>
+        <ThrowingChild />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+  });
+
+  it('keeps focus on the Retry button across a failed Retry so Enter retries again', async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+
+    function AlwaysThrowingChild() {
+      attempts += 1;
+      throw new Error(RAW_ERROR_MESSAGE);
+    }
+
+    render(
+      <ErrorBoundary>
+        <AlwaysThrowingChild />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+
+    const attemptsAfterFirstRender = attempts;
+    await user.keyboard('{Enter}');
+
+    expect(attempts).toBeGreaterThan(attemptsAfterFirstRender);
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+
+    const attemptsAfterFirstRetry = attempts;
+    await user.keyboard('{Enter}');
+
+    expect(attempts).toBeGreaterThan(attemptsAfterFirstRetry);
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+  });
+
   it('never renders the error message or a stack trace in the fallback', () => {
     function ThrowingChild() {
       throw new Error(RAW_ERROR_MESSAGE);

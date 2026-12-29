@@ -26,6 +26,12 @@
 }
 
 .error-boundary__retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 44px keeps the control at the minimum touch-target size without changing
+     its colours or corner radius. */
+  min-height: 44px;
   padding: 0.5rem 1rem;
   background: var(--color-primary);
   color: var(--color-surface);
