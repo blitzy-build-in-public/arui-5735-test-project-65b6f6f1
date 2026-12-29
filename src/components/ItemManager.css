@@ -61,6 +61,16 @@
   overflow-wrap: anywhere;
 }
 
+/* The field name sits above its value, so a number is shown and read as a
+   quantity rather than a bare figure. */
+.item-manager__label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
 .item-manager__name {
   font-weight: 600;
 }
@@ -94,9 +104,25 @@
   border-color: var(--color-danger);
 }
 
+/* The hover border is restated: the generic hover rule above also matches the
+   danger button and outranks its base rule on specificity. */
 .item-manager__button--danger:hover:not(:disabled) {
   color: var(--color-surface);
   background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* The pressed rules follow the hover rules: equal specificity resolves by
+   source order, so :active has to come after :hover to show while pressed. */
+.item-manager__button:active:not(:disabled) {
+  background: var(--color-border);
+  border-color: var(--color-muted);
+}
+
+.item-manager__button--danger:active:not(:disabled) {
+  color: var(--color-surface);
+  background: var(--color-text);
+  border-color: var(--color-text);
 }
 
 .item-manager__button:focus-visible {

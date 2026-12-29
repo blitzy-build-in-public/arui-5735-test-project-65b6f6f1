@@ -74,6 +74,7 @@ describe('ToastProvider', () => {
   });
 
   it('dismisses a toast on its own after 5000 ms', () => {
+    expect(TOAST_DISMISS_MS).toBe(5000);
     vi.useFakeTimers();
     const { result } = renderHook(() => useToast(), { wrapper: ProviderWrapper });
 
@@ -82,7 +83,7 @@ describe('ToastProvider', () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(TOAST_DISMISS_MS - 1);
+      vi.advanceTimersByTime(4999);
     });
     expect(screen.getByRole('status')).toBeInTheDocument();
 

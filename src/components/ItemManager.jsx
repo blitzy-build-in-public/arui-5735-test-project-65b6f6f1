@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EMPTY_ITEM } from '../api/contract.js';
+import { EMPTY_ITEM, ITEM_FIELDS, ITEM_FIELD_LABELS } from '../api/contract.js';
 import { listItems } from '../api/items.js';
 import { useItemMutations } from '../mutations/useItemMutations.js';
 import { ItemForm } from './ItemForm.jsx';
@@ -25,6 +25,7 @@ export function ItemManager() {
   const [status, setStatus] = useState('loading');
   const [editing, setEditing] = useState(null);
   const loadRequestRef = useRef(0);
+  const editSessionRef = useRef(0);
 
   /**
    * Read the collection. A response that arrives after a newer load started is
@@ -52,6 +53,29 @@ export function ItemManager() {
     load();
   }, [load]);
 
+  /**
+   * Open an edit session for one row. Every session takes a fresh identity, so
+   * an update that finishes later can tell whether the session it was submitted
+   * from is still the one open: the row Edit buttons stay available while a
+   * mutation is pending, and a user can start another edit during the retry
+   * backoff window. Clicking Edit on the row already being edited leaves that
+   * session and the input typed into it alone.
+   */
+  const openEditSession = useCallback(
+    (item) => {
+      if (editing !== null && editing.id === item.id) return;
+      editSessionRef.current += 1;
+      setEditing(item);
+    },
+    [editing],
+  );
+
+  /** Close the open edit session and retire its identity. */
+  const closeEditSession = useCallback(() => {
+    editSessionRef.current += 1;
+    setEditing(null);
+  }, []);
+
   const handleDelete = useCallback(
     async (item) => {
       const result = await remove(item.id);
@@ -72,11 +96,16 @@ export function ItemManager() {
           key={editing.id}
           initialValues={editing}
           submitLabel="Update item"
-          onCancel={() => setEditing(null)}
+          onCancel={closeEditSession}
           onSubmit={async (values) => {
+            const submittedSession = editSessionRef.current;
             const result = await update(editing.id, values);
             if (result.ok) {
-              setEditing(null);
+              // Only the session that submitted is closed. A session opened
+              // while the request was in flight — on another row, or after a
+              // cancel — keeps its form and the input typed into it; the list
+              // still reloads the item the update returned.
+              if (editSessionRef.current === submittedSession) closeEditSession();
               await load();
             }
             return result;
@@ -115,14 +144,21 @@ export function ItemManager() {
           <ul className="item-manager__list">
             {items.map((item) => (
               <li className="item-manager__item" key={item.id}>
-                <span className="item-manager__value item-manager__name">{item.name}</span>
-                <span className="item-manager__value item-manager__sku">{item.sku}</span>
-                <span className="item-manager__value item-manager__quantity">{item.quantity}</span>
+                {/* Each value carries its field's label, so a quantity is both
+                    shown and announced as a quantity. The field names and their
+                    labels come from the contract's field list. */}
+                {ITEM_FIELDS.map((field) => (
+                  <span className={`item-manager__value item-manager__${field}`} key={field}>
+                    <span className="item-manager__label">{ITEM_FIELD_LABELS[field]}</span>{' '}
+                    {item[field]}
+                  </span>
+                ))}
                 <div className="item-manager__actions">
                   <button
                     type="button"
                     className="item-manager__button"
-                    onClick={() => setEditing(item)}
+                    aria-label={`Edit ${item.name}`}
+                    onClick={() => openEditSession(item)}
                   >
                     Edit
                   </button>

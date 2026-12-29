@@ -8,7 +8,7 @@
  * interceptor has already retried what it considers retryable.
  */
 import { apiClient } from './client.js';
-import { ITEM_ENDPOINTS } from './contract.js';
+import { ITEM_ENDPOINTS, ITEM_METHODS } from './contract.js';
 
 /**
  * Read the item collection and return its `items` array as the API sent it.
@@ -17,23 +17,37 @@ import { ITEM_ENDPOINTS } from './contract.js';
  * it is rendered and the global error boundary catches it.
  */
 export async function listItems() {
-  const { data } = await apiClient.get(ITEM_ENDPOINTS.list);
+  const { data } = await apiClient.request({
+    method: ITEM_METHODS.list,
+    url: ITEM_ENDPOINTS.list,
+  });
   return data.items;
 }
 
 /** Create an item and return the stored item the API answers with. */
 export async function createItem(values) {
-  const { data } = await apiClient.post(ITEM_ENDPOINTS.create, values);
+  const { data } = await apiClient.request({
+    method: ITEM_METHODS.create,
+    url: ITEM_ENDPOINTS.create,
+    data: values,
+  });
   return data.item;
 }
 
 /** Replace an item's values and return the stored item the API answers with. */
 export async function updateItem(id, values) {
-  const { data } = await apiClient.put(ITEM_ENDPOINTS.update(id), values);
+  const { data } = await apiClient.request({
+    method: ITEM_METHODS.update,
+    url: ITEM_ENDPOINTS.update(id),
+    data: values,
+  });
   return data.item;
 }
 
 /** Delete an item. The API answers 204 No Content, so there is nothing to return. */
 export async function deleteItem(id) {
-  await apiClient.delete(ITEM_ENDPOINTS.remove(id));
+  await apiClient.request({
+    method: ITEM_METHODS.remove,
+    url: ITEM_ENDPOINTS.remove(id),
+  });
 }

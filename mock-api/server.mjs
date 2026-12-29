@@ -15,13 +15,19 @@
  *                         requests with one item whose `name` is an object
  */
 import { createServer } from 'node:http';
-import { API_BASE_PATH, ITEM_FIELDS, validateItem } from '../src/api/contract.js';
+import {
+  API_BASE_PATH,
+  ITEM_FIELDS,
+  ITEM_METHODS,
+  validateItem,
+} from '../src/api/contract.js';
 
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 4010;
 const ITEMS_PATH = `${API_BASE_PATH}/items`;
 const MAX_BODY_BYTES = 1024 * 1024;
 const ALLOWED_ORIGIN = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
+const ALLOWED_METHODS = [...Object.values(ITEM_METHODS), 'OPTIONS'].join(',');
 const TRANSIENT_FAILURE_MESSAGE = 'Simulated transient failure.';
 
 function readNonNegativeInteger(raw, fallback) {
@@ -57,7 +63,7 @@ const requestCounts = new Map();
 
 function applyCorsHeaders(request, response) {
   response.setHeader('Vary', 'Origin');
-  response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+  response.setHeader('Access-Control-Allow-Methods', ALLOWED_METHODS);
   response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   const origin = request.headers.origin;
   if (typeof origin === 'string' && ALLOWED_ORIGIN.test(origin)) {
@@ -238,21 +244,21 @@ async function handleRequest(request, response) {
     return;
   }
 
-  if (pathname === ITEMS_PATH && method === 'GET') {
+  if (pathname === ITEMS_PATH && method === ITEM_METHODS.list) {
     listItems(response);
     return;
   }
-  if (pathname === ITEMS_PATH && method === 'POST') {
+  if (pathname === ITEMS_PATH && method === ITEM_METHODS.create) {
     await createItem(request, response);
     return;
   }
 
   const itemId = matchItemId(pathname);
-  if (itemId !== null && method === 'PUT') {
+  if (itemId !== null && method === ITEM_METHODS.update) {
     await updateItem(request, response, itemId);
     return;
   }
-  if (itemId !== null && method === 'DELETE') {
+  if (itemId !== null && method === ITEM_METHODS.remove) {
     deleteItem(request, response, itemId);
     return;
   }

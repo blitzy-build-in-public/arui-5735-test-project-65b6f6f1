@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
@@ -17,6 +17,7 @@ const WIDGET = { id: '1', name: 'Widget', sku: 'WID-001', quantity: 4 };
 const GADGET = { id: '2', name: 'Gadget', sku: 'GAD-002', quantity: 1 };
 const SPROCKET = { id: '3', name: 'Sprocket', sku: 'SPR-003', quantity: 2 };
 const NEW_VALUES = { name: 'Sprocket', sku: 'SPR-003', quantity: 2 };
+const UPDATED_WIDGET = { ...WIDGET, name: 'Widget Pro' };
 
 const TRANSIENT_FAILURE = {
   response: { status: 500, data: { message: 'Simulated transient failure.' } },
@@ -66,7 +67,7 @@ describe('ItemManager mutations', () => {
     renderScreen();
     await screen.findByRole('list');
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Widget' }));
     const nameInput = screen.getByLabelText('Name');
     expect(nameInput).toHaveValue('Widget');
     await user.clear(nameInput);
@@ -81,6 +82,74 @@ describe('ItemManager mutations', () => {
     expect(listItems).toHaveBeenCalledTimes(2);
     // The edit session ends, so the form returns to the create state.
     expect(screen.getByRole('button', { name: 'Create item' })).toBeInTheDocument();
+  });
+
+  it('keeps an edit session opened on another row while an in-flight update resolves', async () => {
+    const user = userEvent.setup();
+    listItems.mockResolvedValueOnce([WIDGET, GADGET]);
+    let resolveUpdate;
+    updateItem.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
+    renderScreen();
+    await screen.findByRole('list');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Widget' }));
+    await user.click(screen.getByRole('button', { name: 'Update item' }));
+
+    // The request stays open, as it does while the retry interceptor backs off.
+    await user.click(screen.getByRole('button', { name: 'Edit Gadget' }));
+    const nameInput = screen.getByLabelText('Name');
+    expect(nameInput).toHaveValue('Gadget');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Gadget Pro');
+
+    listItems.mockResolvedValueOnce([UPDATED_WIDGET, GADGET]);
+    await act(async () => {
+      resolveUpdate(UPDATED_WIDGET);
+    });
+
+    // The Gadget session survives with its typed input and the list reloads.
+    expect(screen.getByRole('button', { name: 'Update item' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Gadget Pro');
+    expect(await screen.findByText('Widget Pro')).toBeInTheDocument();
+    expect(listItems).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Item updated.');
+  });
+
+  it('keeps a reopened edit session on the same row while an in-flight update resolves', async () => {
+    const user = userEvent.setup();
+    listItems.mockResolvedValueOnce([WIDGET]);
+    let resolveUpdate;
+    updateItem.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
+    renderScreen();
+    await screen.findByRole('list');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Widget' }));
+    await user.click(screen.getByRole('button', { name: 'Update item' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Widget' }));
+
+    const nameInput = screen.getByLabelText('Name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Widget Pro');
+
+    listItems.mockResolvedValueOnce([UPDATED_WIDGET]);
+    await act(async () => {
+      resolveUpdate(UPDATED_WIDGET);
+    });
+
+    // The reopened session keeps the value typed after the cancel.
+    expect(screen.getByRole('button', { name: 'Update item' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Widget Pro');
+    expect(await screen.findByText('Widget Pro')).toBeInTheDocument();
+    expect(listItems).toHaveBeenCalledTimes(2);
   });
 
   it('deletes a row by its accessible name, raises the "Item deleted." toast and reloads', async () => {
@@ -165,6 +234,26 @@ describe('ItemManager form validation', () => {
     ]);
     expect(createItem).not.toHaveBeenCalled();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
+describe('ItemManager row accessibility', () => {
+  it('labels each row value with its field name and scopes each Edit button to its row', async () => {
+    listItems.mockResolvedValueOnce([WIDGET, GADGET]);
+    renderScreen();
+    await screen.findByRole('list');
+
+    const widgetRow = screen.getByText('Widget').closest('li');
+    expect(widgetRow).not.toBeNull();
+    expect(within(widgetRow).getByText('Name')).toBeInTheDocument();
+    expect(within(widgetRow).getByText('SKU')).toBeInTheDocument();
+    expect(within(widgetRow).getByText('Quantity')).toBeInTheDocument();
+    expect(widgetRow.textContent).toMatch(/Name\s*Widget\s*SKU\s*WID-001\s*Quantity\s*4/);
+
+    expect(within(widgetRow).getByRole('button', { name: 'Edit Widget' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Gadget' })).toBeInTheDocument();
+    // No row action keeps the shared, row-agnostic name.
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 });
 
