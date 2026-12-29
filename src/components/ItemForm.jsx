@@ -64,7 +64,6 @@ export function ItemForm({
     quantity: initialQuantity,
   });
   const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,20 +73,24 @@ export function ItemForm({
   useEffect(() => {
     setValues({ name: initialName, sku: initialSku, quantity: initialQuantity });
     setErrors({});
-    setTouched({});
     setHasSubmitted(false);
   }, [initialName, initialSku, initialQuantity]);
 
+  // A field is validated only on submit, and from then on re-validated as it
+  // changes or loses focus. Validating before the first submit would insert a
+  // message into the flow and shift the submit button away from a click in
+  // progress.
   function handleChange(field, rawValue) {
     setValues((current) => ({ ...current, [field]: rawValue }));
-    if (hasSubmitted || touched[field]) {
+    if (hasSubmitted) {
       setErrors((current) => withFieldError(current, field, validateField(field, rawValue)));
     }
   }
 
   function handleBlur(field, rawValue) {
-    setTouched((current) => ({ ...current, [field]: true }));
-    setErrors((current) => withFieldError(current, field, validateField(field, rawValue)));
+    if (hasSubmitted) {
+      setErrors((current) => withFieldError(current, field, validateField(field, rawValue)));
+    }
   }
 
   async function handleSubmit(event) {
@@ -120,7 +123,6 @@ export function ItemForm({
       }
       setValues({ ...EMPTY_ITEM });
       setErrors({});
-      setTouched({});
       setHasSubmitted(false);
     } catch (error) {
       const fieldErrors = normalizeApiFieldErrors(error);
@@ -156,7 +158,7 @@ export function ItemForm({
         </div>
       ))}
       <div className="item-form__actions">
-        <button className="item-form__submit" type="submit" disabled={isSubmitting}>
+        <button className="item-form__submit" type="submit" aria-disabled={isSubmitting}>
           {submitLabel}
         </button>
         {onCancel && (

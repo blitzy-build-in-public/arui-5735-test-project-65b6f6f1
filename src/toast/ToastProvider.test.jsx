@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -5,8 +7,32 @@ import { ToastProvider } from './ToastProvider.jsx';
 import { TOAST_DISMISS_MS } from './toastContext.js';
 import { useToast } from './useToast.js';
 
+// Vitest does not load stylesheets into jsdom, so the toast rules are read from
+// the file the provider imports and checked as declarations. Vitest runs from
+// the repository root.
+const toastStylesheet = readFileSync(resolve(process.cwd(), 'src/toast/toast.css'), 'utf8');
+
 function ProviderWrapper({ children }) {
   return <ToastProvider>{children}</ToastProvider>;
+}
+
+/**
+ * Declarations of the one rule written for `selector` in the toast stylesheet.
+ * Comments are stripped first, so a comment inside a rule cannot be read as a
+ * declaration.
+ */
+function declarationsFor(stylesheet, selector) {
+  const source = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const block = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(source);
+  if (!block) throw new Error(`No rule for ${selector} in toast.css`);
+  const declarations = {};
+  for (const entry of block[1].split(';')) {
+    const separator = entry.indexOf(':');
+    if (separator === -1) continue;
+    declarations[entry.slice(0, separator).trim()] = entry.slice(separator + 1).trim();
+  }
+  return declarations;
 }
 
 afterEach(() => {
@@ -135,5 +161,18 @@ describe('ToastProvider', () => {
     expect(() => render(<OutsideConsumer />)).toThrow(
       'useToast must be used inside a ToastProvider',
     );
+  });
+});
+
+describe('toast pointer hit testing', () => {
+  it('lets pointer events reach the controls a toast card sits over', () => {
+    // The region and the card are transparent to the pointer, so a row control
+    // under a visible toast still receives the click it was aimed at.
+    expect(declarationsFor(toastStylesheet, '.toast-region')['pointer-events']).toBe('none');
+    expect(declarationsFor(toastStylesheet, '.toast')['pointer-events']).toBe('none');
+  });
+
+  it('keeps the dismiss control interactive', () => {
+    expect(declarationsFor(toastStylesheet, '.toast__dismiss')['pointer-events']).toBe('auto');
   });
 });

@@ -2,6 +2,9 @@
   --color-bg: #f7f8fa;
   --color-surface: #ffffff;
   --color-border: #d5d9e0;
+  /* Boundary of an interactive control: 3.63:1 on the #ffffff surface, so it
+     meets WCAG 1.4.11's 3:1 non-text contrast. */
+  --color-border-strong: #7d8796;
   --color-text: #1c2430;
   --color-muted: #5b6572;
   --color-primary: #2563eb;

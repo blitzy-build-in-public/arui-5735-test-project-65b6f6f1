@@ -62,20 +62,28 @@ describe('ItemForm', () => {
     ['Name', 'ab', 'Name must be at least 3 characters.'],
     ['SKU', 'abc', 'SKU must be 3-12 characters using A-Z, 0-9 and hyphens.'],
     ['Quantity', '0', 'Quantity must be a whole number of at least 1.'],
-  ])('renders the schema message below an invalid %s value', async (label, value, message) => {
-    const user = userEvent.setup();
-    render(<ItemForm onSubmit={vi.fn()} />);
+  ])(
+    'renders the schema message below an invalid %s value once the form is submitted',
+    async (label, value, message) => {
+      const user = userEvent.setup();
+      render(<ItemForm onSubmit={vi.fn()} />);
 
-    const input = screen.getByLabelText(label);
-    await user.type(input, value);
-    await user.tab();
+      const input = screen.getByLabelText(label);
+      await user.type(input, value);
+      await user.tab();
+      // Nothing is validated before the first submit attempt.
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(messageElementFor(label)).toBeNull();
 
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    const errorElement = messageElementFor(label);
-    expect(errorElement).toHaveAttribute('role', 'alert');
-    expect(errorElement).toHaveTextContent(message);
-    expect(errorElement.previousElementSibling).toBe(input);
-  });
+      await user.click(screen.getByRole('button', { name: 'Create item' }));
+
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      const errorElement = messageElementFor(label);
+      expect(errorElement).toHaveAttribute('role', 'alert');
+      expect(errorElement).toHaveTextContent(message);
+      expect(errorElement.previousElementSibling).toBe(input);
+    },
+  );
 
   it('clears the quantity message for a whole number of at least 1', async () => {
     const user = userEvent.setup();
@@ -84,7 +92,10 @@ describe('ItemForm', () => {
 
     await user.type(input, '0');
     await user.tab();
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Create item' }));
+    expect(messageElementFor('Quantity')).toHaveTextContent(
       'Quantity must be a whole number of at least 1.',
     );
 
@@ -92,9 +103,38 @@ describe('ItemForm', () => {
     await user.type(input, '3');
     await user.tab();
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(messageElementFor('Quantity')).toBeNull();
     expect(input).toHaveAttribute('aria-invalid', 'false');
     expect(input).not.toHaveAttribute('aria-describedby');
+    // The other fields keep the messages the submit gave them.
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
+  });
+
+  it('shows every field message on the first submit click after a field was blurred', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<ItemForm onSubmit={onSubmit} />);
+
+    await user.click(screen.getByLabelText('Name'));
+    await user.tab();
+
+    // Pre-submit blur is silent, so no message is inserted into the form.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'false');
+
+    await user.click(screen.getByRole('button', { name: 'Create item' }));
+
+    const expected = [
+      ['Name', 'item-name-error', 'Name is required.'],
+      ['SKU', 'item-sku-error', 'SKU is required.'],
+      ['Quantity', 'item-quantity-error', 'Quantity is required.'],
+    ];
+    expect(screen.getAllByRole('alert')).toHaveLength(expected.length);
+    for (const [label, errorId, message] of expected) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-describedby', errorId);
+      expect(document.getElementById(errorId)).toHaveTextContent(message);
+    }
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('clears a field message as it is corrected after a failed submit', async () => {
@@ -177,7 +217,7 @@ describe('ItemForm', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create item' })).toBeEnabled());
   });
 
-  it('disables the submit button while the submit is pending', async () => {
+  it('marks the submit button aria-disabled while the submit is pending', async () => {
     const user = userEvent.setup();
     let resolveSubmit;
     const onSubmit = vi.fn(
@@ -192,13 +232,45 @@ describe('ItemForm', () => {
     const submit = screen.getByRole('button', { name: 'Create item' });
     await user.click(submit);
 
-    await waitFor(() => expect(submit).toBeDisabled());
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'true'));
+    expect(submit).not.toBeDisabled();
 
     await act(async () => {
       resolveSubmit({ ok: true });
     });
 
+    expect(submit).toHaveAttribute('aria-disabled', 'false');
     expect(submit).toBeEnabled();
+  });
+
+  it('keeps keyboard focus on the submit button through a pending submit', async () => {
+    const user = userEvent.setup();
+    let resolveSubmit;
+    const onSubmit = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveSubmit = resolve;
+        }),
+    );
+    render(<ItemForm onSubmit={onSubmit} />);
+
+    await fillValidFields(user);
+    const submit = screen.getByRole('button', { name: 'Create item' });
+    await user.tab();
+    expect(submit).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+    expect(document.activeElement).toBe(submit);
+
+    await act(async () => {
+      resolveSubmit({ ok: true });
+    });
+
+    expect(submit).toHaveAttribute('aria-disabled', 'false');
+    expect(document.activeElement).toBe(submit);
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('renders a Cancel button that calls onCancel when onCancel is supplied', async () => {
