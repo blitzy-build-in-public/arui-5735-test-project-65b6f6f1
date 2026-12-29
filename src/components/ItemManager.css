@@ -1,0 +1,121 @@
+/* Styles for the item screen: the heading, the item rows and the load-failure
+   notice. Every colour, radius and measure comes from the tokens declared in
+   src/styles.css. */
+
+.item-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.item-manager__heading {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.item-manager__status,
+.item-manager__empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.item-manager__load-error {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius);
+}
+
+.item-manager__message {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.item-manager__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-manager__item {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.75fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.item-manager__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-manager__name {
+  font-weight: 600;
+}
+
+.item-manager__sku,
+.item-manager__quantity {
+  color: var(--color-muted);
+}
+
+.item-manager__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.item-manager__button {
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.item-manager__button:hover:not(:disabled) {
+  border-color: var(--color-muted);
+}
+
+.item-manager__button--danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.item-manager__button--danger:hover:not(:disabled) {
+  color: var(--color-surface);
+  background: var(--color-danger);
+}
+
+.item-manager__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.item-manager__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 40rem) {
+  .item-manager__item {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+
+  .item-manager__actions {
+    margin-top: 0.25rem;
+  }
+}

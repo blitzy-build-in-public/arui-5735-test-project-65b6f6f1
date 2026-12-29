@@ -1,9 +1,20 @@
-// Minimal application shell. The wiring checkpoint replaces this file with the
-// composed tree (error boundary, toast provider, item form and list).
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
+import { ItemManager } from './components/ItemManager.jsx';
+import { ToastProvider } from './toast/ToastProvider.jsx';
+
+/**
+ * Application shell. The error boundary is outermost, so an unhandled render
+ * error anywhere below it shows the fallback with its Retry control instead of
+ * blanking the page; the toast provider sits inside the boundary, above the
+ * screen, so every notification has a live region to render into; the item
+ * screen is the innermost child.
+ */
 export default function App() {
   return (
-    <main>
-      <h1>Items</h1>
-    </main>
+    <ErrorBoundary>
+      <ToastProvider>
+        <ItemManager />
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
