@@ -1,0 +1,40 @@
+:root {
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-border: #d5d9e0;
+  /* Boundary of an interactive control: 3.63:1 on the #ffffff surface, so it
+     meets WCAG 1.4.11's 3:1 non-text contrast. */
+  --color-border-strong: #7d8796;
+  --color-text: #1c2430;
+  --color-muted: #5b6572;
+  --color-primary: #2563eb;
+  --color-danger: #b42318;
+  --color-success: #087443;
+  --color-focus: #1d4ed8;
+  --radius: 6px;
+  --page-max-width: 56rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+#root {
+  padding: 1.5rem 1rem;
+}
+
+main {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+}

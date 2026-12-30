@@ -1,0 +1,28 @@
+{
+  "name": "arui-5735-test-project-65b6f6f1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "axios": "^1"
+  },
+  "devDependencies": {
+    "vite": "^8",
+    "@vitejs/plugin-react": "^6",
+    "vitest": "^5",
+    "jsdom": "^31",
+    "@testing-library/react": "^16",
+    "@testing-library/dom": "^10",
+    "@testing-library/jest-dom": "^8",
+    "@testing-library/user-event": "^14"
+  }
+}

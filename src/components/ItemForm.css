@@ -1,0 +1,107 @@
+.item-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.item-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.item-form__label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.item-form__input {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+}
+
+.item-form__input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.item-form__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.item-form__input[aria-invalid='true']:focus-visible {
+  outline-color: var(--color-danger);
+}
+
+/* The validation message sits directly below its field. */
+.item-form .field-error {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--color-danger);
+}
+
+.item-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.item-form__submit,
+.item-form__cancel {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.item-form__submit {
+  /* The palette defines no on-primary colour; the surface colour is its white. */
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.item-form__submit:hover:not([aria-disabled='true']) {
+  background: var(--color-focus);
+  border-color: var(--color-focus);
+}
+
+.item-form__cancel:hover:not(:disabled) {
+  border-color: var(--color-muted);
+}
+
+.item-form__submit:focus-visible,
+.item-form__cancel:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The submit button stays focusable while pending, so its state is exposed
+   with aria-disabled rather than the native disabled attribute. */
+.item-form__submit[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.item-form__submit:active:not([aria-disabled='true']) {
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.item-form__cancel:active:not(:disabled) {
+  background: var(--color-border);
+  border-color: var(--color-muted);
+}
